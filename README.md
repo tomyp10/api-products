@@ -1,33 +1,33 @@
-# API REST — Productos con Autenticación JWT + MongoDB
+# API REST — Clubes de Fútbol con Autenticación JWT + MongoDB
 
 ---
 
 ## Descripción del proyecto
 
-Este proyecto es una API REST desarrollada con **Node.js**, **Express** y **MongoDB (Atlas)** que implementa autenticación de usuarios mediante **JWT** y manejo de una entidad protegida (Productos).
+Este proyecto es una API REST desarrollada con **Node.js**, **Express** y **MongoDB (Atlas)** que implementa autenticación de usuarios mediante **JWT** y manejo de una entidad protegida (Clubes de Fútbol).
 
 La arquitectura utilizada es **MVC (Model - Controller - Routes)** y se aplican buenas prácticas como:
 
-- Autenticación segura con JWT
-- Encriptación de contraseñas con bcrypt
-- Middleware de protección de rutas
-- Asociación de productos por usuario
-- Control de acceso por propietario
-- Rate limiting en login
+* Autenticación segura con JWT
+* Encriptación de contraseñas con bcrypt
+* Middleware de protección de rutas
+* Asociación de clubes por usuario
+* Control de acceso por propietario
+* Rate limiting en login
 
 ---
 
 ## Tecnologías utilizadas
 
-| Tecnología | Uso |
-|---|---|
-| **Node.js** | Runtime de JavaScript |
-| **Express.js** | Framework web |
-| **MongoDB Atlas** | Base de datos |
-| **Mongoose** | ODM para MongoDB |
-| **JSON Web Token (JWT)** | Autenticación |
-| **bcryptjs** | Encriptación de contraseñas |
-| **dotenv** | Variables de entorno |
+| Tecnología               | Uso                         |
+| ------------------------ | --------------------------- |
+| **Node.js**              | Runtime de JavaScript       |
+| **Express.js**           | Framework web               |
+| **MongoDB Atlas**        | Base de datos               |
+| **Mongoose**             | ODM para MongoDB            |
+| **JSON Web Token (JWT)** | Autenticación               |
+| **bcryptjs**             | Encriptación de contraseñas |
+| **dotenv**               | Variables de entorno        |
 
 ---
 
@@ -41,7 +41,7 @@ src/
 │
 ├── controllers/
 │   ├── authController.js
-│   └── productController.js
+│   └── clubController.js
 │
 ├── middlewares/
 │   ├── authMiddleware.js
@@ -49,11 +49,11 @@ src/
 │
 ├── models/
 │   ├── UserModel.js
-│   └── ProductModel.js
+│   └── ClubModel.js
 │
 ├── routes/
 │   ├── authRouter.js
-│   └── productRouter.js
+│   └── clubRouter.js
 │
 └── app.js
 ```
@@ -99,6 +99,7 @@ POST /api/auth/register
 ```
 
 **Body:**
+
 ```json
 {
   "username": "pepe",
@@ -116,14 +117,16 @@ POST /api/auth/login
 ```
 
 **Body:**
+
 ```json
 {
-  "email": "tpepe@test.com",
+  "email": "pepe@test.com",
   "password": "Pepe_123"
 }
 ```
 
 **Respuesta:**
+
 ```json
 {
   "success": true,
@@ -135,64 +138,68 @@ POST /api/auth/login
 
 ---
 
-### Productos (Rutas protegidas)
+### Clubes (Rutas protegidas)
 
 > Todas requieren header:
+>
 > ```
 > Authorization: Bearer TOKEN
 > ```
 
-#### Obtener productos del usuario
+#### Obtener clubes del usuario
 
 ```
-GET /api/products
+GET /api/clubes
 ```
 
-#### Crear producto
+#### Crear club
 
 ```
-POST /api/products
+POST /api/clubes
 ```
 
 **Body:**
+
 ```json
 {
-  "name": "Auriculares",
-  "price": 10000,
-  "category": "Perifericos",
-  "stock": 18
+  "nombre": "Boca Juniors",
+  "fundacion": 1905,
+  "pais": "Argentina",
+  "localidad": "Buenos Aires",
+  "estadio": "La Bombonera"
 }
 ```
 
-#### Actualizar producto
+#### Actualizar club
 
 ```
-PATCH /api/products/:id
+PATCH /api/clubes/:id
 ```
 
 **Body (ejemplo):**
+
 ```json
 {
-  "price": 7500,
-  "stock": 5
+  "localidad": "Buenos Aires",
+  "estadio": "Estadio Monumental"
 }
 ```
 
-#### Eliminar producto
+#### Eliminar club
 
 ```
-DELETE /api/products/:id
+DELETE /api/clubes/:id
 ```
 
 ---
 
 ## Seguridad implementada
 
-- Passwords encriptadas con bcrypt
-- JWT para autenticación
-- Middleware de protección de rutas
-- Control de acceso por usuario (cada usuario solo accede a sus productos)
-- Rate limiting en login
+* Passwords encriptadas con bcrypt
+* JWT para autenticación
+* Middleware de protección de rutas
+* Control de acceso por usuario (cada usuario solo accede a sus clubes)
+* Rate limiting en login
 
 ---
 
@@ -200,9 +207,9 @@ DELETE /api/products/:id
 
 El proyecto puede probarse con:
 
-- **Bruno** (utilizado en desarrollo)
-- **Postman**
-- **Thunder Client**
+* **Bruno** (utilizado en desarrollo)
+* **Postman**
+* **Thunder Client**
 
 ---
 

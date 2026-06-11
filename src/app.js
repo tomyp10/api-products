@@ -1,6 +1,6 @@
 import express from 'express'
 import { connectDb } from './config/mongoDbConnection.js';
-import { ProductRouter } from './routes/productRouter.js';
+import { ClubRouter } from './routes/clubRouter.js';
 import { AuthRouter } from './routes/authRouter.js';
 import { authMiddleware } from './middlewares/authMiddleware.js';
 import cors from "cors"
@@ -19,7 +19,7 @@ server.get("/", (req, res) => {
     message: "API REST con Express y MongoDB"
   })
 })
-server.use("/api/products", authMiddleware, ProductRouter)
+server.use("/api/clubes", authMiddleware, ClubRouter)
 server.use("/api/auth", AuthRouter)
 
 server.listen(PORT, () => {
