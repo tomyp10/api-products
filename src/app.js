@@ -5,6 +5,7 @@ import { AuthRouter } from './routes/authRouter.js';
 import { authMiddleware } from './middlewares/authMiddleware.js';
 import cors from "cors"
 import { config } from 'dotenv';
+import { loggerMiddleware } from './middlewares/loggerMiddleware.js';
 config()
 
 const PORT = process.env.PORT
@@ -12,6 +13,7 @@ const PORT = process.env.PORT
 const server = express()
 server.use(express.json())
 server.use(cors())
+server.use(loggerMiddleware)
 
 server.get("/", (req, res) => {
   res.status(200).json({

@@ -1,39 +1,44 @@
-# API REST — Clubes de Fútbol con Autenticación JWT + MongoDB
+# API REST — Clubes de Fútbol con Roles, Validación Zod, JWT y MongoDB
 
 ---
 
 ## Descripción del proyecto
 
-Este proyecto es una API REST desarrollada con **Node.js**, **Express** y **MongoDB (Atlas)** que implementa autenticación de usuarios mediante **JWT** y manejo de una entidad protegida (Clubes de Fútbol).
+Este proyecto es una API REST desarrollada con **Node.js**, **Express** y **MongoDB Atlas** que implementa autenticación de usuarios mediante **JWT**, manejo de roles (**admin** y **user**) y administración de una entidad protegida (Clubes de Fútbol).
 
-La arquitectura utilizada es **MVC (Model - Controller - Routes)** y se aplican buenas prácticas como:
+La aplicación sigue una arquitectura **MVC (Model - View - Controller)** y aplica buenas prácticas de desarrollo backend como:
 
-* Autenticación segura con JWT
-* Encriptación de contraseñas con bcrypt
-* Middleware de protección de rutas
-* Asociación de clubes por usuario
-* Control de acceso por propietario
-* Rate limiting en login
+* Autenticación segura mediante JWT.
+* Encriptación de contraseñas con bcrypt.
+* Validación de datos utilizando Zod.
+* Middleware de autenticación y autorización por roles.
+* Asociación de clubes con el usuario autenticado.
+* Control de acceso según propietario o rol administrador.
+* Consultas con paginación, filtrado y ordenamiento mediante Query Params.
+* Rate limiting para el endpoint de login.
+* Variables de entorno con dotenv.
 
 ---
 
 ## Tecnologías utilizadas
 
-| Tecnología               | Uso                         |
-| ------------------------ | --------------------------- |
-| **Node.js**              | Runtime de JavaScript       |
-| **Express.js**           | Framework web               |
-| **MongoDB Atlas**        | Base de datos               |
-| **Mongoose**             | ODM para MongoDB            |
-| **JSON Web Token (JWT)** | Autenticación               |
-| **bcryptjs**             | Encriptación de contraseñas |
-| **dotenv**               | Variables de entorno        |
+| Tecnología               | Uso                             |
+| ------------------------ | ------------------------------- |
+| **Node.js**              | Runtime de JavaScript           |
+| **Express.js**           | Framework web                   |
+| **MongoDB Atlas**        | Base de datos                   |
+| **Mongoose**             | ODM para MongoDB                |
+| **JSON Web Token (JWT)** | Autenticación                   |
+| **bcryptjs**             | Encriptación de contraseñas     |
+| **Zod**                  | Validación de datos             |
+| **dotenv**               | Variables de entorno            |
+| **express-rate-limit**   | Limitación de intentos de login |
 
 ---
 
 ## Estructura del proyecto
 
-```
+```text
 src/
 │
 ├── config/
@@ -45,7 +50,10 @@ src/
 │
 ├── middlewares/
 │   ├── authMiddleware.js
-│   └── limiterMiddleware.js
+│   ├── limiterMiddleware.js
+│   ├── loggerMiddleware.js
+│   ├── roleMiddleware.js
+│   └── validateMiddleware.js
 │
 ├── models/
 │   ├── UserModel.js
@@ -55,6 +63,10 @@ src/
 │   ├── authRouter.js
 │   └── clubRouter.js
 │
+├── schemas/
+│   ├── authSchema.js
+│   └── clubSchema.js
+│
 └── app.js
 ```
 
@@ -62,7 +74,7 @@ src/
 
 ## Instalación y ejecución
 
-### 1. Clonar repositorio
+### 1. Clonar el repositorio
 
 ### 2. Instalar dependencias
 
@@ -70,9 +82,9 @@ src/
 npm install
 ```
 
-### 3. Configurar variables de entorno
+### 3. Configurar las variables de entorno
 
-Crear archivo `.env`:
+Crear un archivo `.env` con las siguientes variables:
 
 ```env
 PORT=
@@ -92,13 +104,39 @@ npm run dev
 
 ### Autenticación
 
-#### Registro de usuario
+## Usuario administrador de prueba
+
+Para probar las funcionalidades exclusivas del rol **admin**, utilizar el siguiente usuario:
+
+**Email**
+
+```text
+admin@test.com
+```
+
+**Contraseña**
+
+```text
+Admin.123
+```
+
+Una vez iniciado sesión, utilizar el token JWT obtenido en el endpoint de login para acceder a las rutas protegidas de administrador.
+
+Por ejemplo:
+
+```
+GET /api/clubes/all
+```
+
+Este usuario posee el rol **admin**, por lo que puede visualizar todos los clubes registrados y eliminar cualquier club del sistema.
+
+#### Registrar usuario
 
 ```
 POST /api/auth/register
 ```
 
-**Body:**
+**Body**
 
 ```json
 {
@@ -108,15 +146,17 @@ POST /api/auth/register
 }
 ```
 
+Devuelve los datos públicos del usuario y un token JWT.
+
 ---
 
-#### Login de usuario
+#### Login
 
 ```
 POST /api/auth/login
 ```
 
-**Body:**
+**Body**
 
 ```json
 {
@@ -125,40 +165,60 @@ POST /api/auth/login
 }
 ```
 
-**Respuesta:**
+Devuelve un token JWT para acceder a las rutas protegidas.
 
-```json
-{
-  "success": true,
-  "data": {
-    "token": "JWT_TOKEN"
-  }
-}
+---
+
+## Clubes (usuario autenticado)
+
+Todas las rutas requieren el siguiente encabezado:
+
+```text
+Authorization: Bearer TOKEN
 ```
 
 ---
 
-### Clubes (Rutas protegidas)
-
-> Todas requieren header:
->
-> ```
-> Authorization: Bearer TOKEN
-> ```
-
-#### Obtener clubes del usuario
+### Obtener clubes del usuario
 
 ```
 GET /api/clubes
 ```
 
-#### Crear club
+#### Query Params disponibles
+
+```text
+?page=1&limit=10
+?sort=asc
+?sort=desc
+?filter=pais:Argentina
+```
+
+Los parámetros pueden combinarse.
+
+Ejemplo:
+
+```
+GET /api/clubes?page=1&limit=5&sort=asc&filter=pais:Argentina
+```
+
+---
+
+### Obtener un club por ID
+
+```
+GET /api/clubes/:id
+```
+
+---
+
+### Crear club
 
 ```
 POST /api/clubes
 ```
 
-**Body:**
+**Body**
 
 ```json
 {
@@ -170,22 +230,28 @@ POST /api/clubes
 }
 ```
 
-#### Actualizar club
+Los datos son validados mediante **Zod**.
+
+---
+
+### Actualizar club
 
 ```
 PATCH /api/clubes/:id
 ```
 
-**Body (ejemplo):**
+**Body (ejemplo)**
 
 ```json
 {
   "localidad": "Buenos Aires",
-  "estadio": "Estadio Monumental"
+  "estadio": "La Bombonera"
 }
 ```
 
-#### Eliminar club
+---
+
+### Eliminar club
 
 ```
 DELETE /api/clubes/:id
@@ -193,25 +259,64 @@ DELETE /api/clubes/:id
 
 ---
 
+## Funcionalidades para administradores
+
+Los usuarios con rol **admin** disponen de funcionalidades adicionales.
+
+### Obtener todos los clubes registrados
+
+```
+GET /api/clubes/all
+```
+
+También admite Query Params:
+
+```text
+?page=1&limit=10
+?sort=asc
+?sort=desc
+?filter=pais:Argentina
+```
+
+### Eliminar cualquier club
+
+Los administradores pueden eliminar cualquier club del sistema, independientemente del propietario.
+
+---
+
 ## Seguridad implementada
 
-* Passwords encriptadas con bcrypt
-* JWT para autenticación
-* Middleware de protección de rutas
-* Control de acceso por usuario (cada usuario solo accede a sus clubes)
-* Rate limiting en login
+* Contraseñas encriptadas con bcrypt.
+* Autenticación mediante JWT.
+* Middleware de autenticación.
+* Middleware de autorización por roles (admin y user).
+* Validación de datos utilizando Zod.
+* Control de acceso por propietario.
+* Rate limiting para evitar múltiples intentos de login.
+* Logger de solicitudes HTTP.
 
 ---
 
 ## Testing
 
-El proyecto puede probarse con:
+El proyecto fue probado utilizando:
 
-* **Bruno** (utilizado en desarrollo)
-* **Postman**
-* **Thunder Client**
+* Bruno
+* Postman
+* Thunder Client
 
 ---
 
-> Proyecto realizado como práctica de backend con Node.js + MongoDB + autenticación JWT.
-> La base de datos puede ser local o MongoDB Atlas.
+## Variables de entorno
+
+El proyecto requiere las siguientes variables:
+
+```env
+PORT=3000
+URI_DB=mongodb_connection_string
+JWT_SECRET=your_secret_key
+```
+
+---
+
+> Proyecto desarrollado como práctica final de Backend utilizando **Node.js**, **Express**, **MongoDB Atlas**, **JWT**, **Zod** y arquitectura **MVC**.

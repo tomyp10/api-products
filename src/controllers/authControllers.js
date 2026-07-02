@@ -15,11 +15,6 @@ const register = async (req, res) => {
       return res.status(409).json({ success: false, error: "Conflict, user already exists" })
     }
 
-    const regex = /^(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&.#_-]).{8,}$/
-    if (!regex.test(password)) {
-      return res.status(400).json({ success: false, error: "Invalid password. It must contain at least 8 characters, one uppercase letter, one number, and one special character." })
-    }
-
     const hashPassword = await bcrypt.hash(password, 10)
 
     const newUser = await User.create({
@@ -38,9 +33,25 @@ const register = async (req, res) => {
       updatedAt: newUser.updatedAt
     }
 
+    const payload = {
+      id: newUser._id,
+      username: newUser.username,
+      email: newUser.email,
+      role: newUser.role
+    }
+
+    const token = jwt.sign(
+      payload,
+      process.env.JWT_SECRET,
+      { expiresIn: "1h" }
+    )
+
     res.json({
       success: true,
-      data: publicDataUser,
+      data: {
+        user: publicDataUser,
+        token
+      },
       message: "User registered successfully"
     })
   } catch (error) {
@@ -71,7 +82,7 @@ const login = async (req, res) => {
     }
 
     // TOKEN JWT → Json Web Token → string
-    const payload = { id: foundUser._id, username: foundUser.username, email: foundUser.email }
+    const payload = { id: foundUser._id, username: foundUser.username, email: foundUser.email, role: foundUser.role }
     const secretKey = process.env.JWT_SECRET
 
     const token = jwt.sign(payload, secretKey, { expiresIn: "1h" })

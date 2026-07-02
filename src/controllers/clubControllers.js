@@ -3,28 +3,121 @@ import { Club } from "../models/ClubModel.js";
 const getClubs = async (req, res) => {
   try {
     const userLogged = req.userLogged
-    const filterClubs = await Club.find({ userId: userLogged.id }, { userId: 0 })
+
+    const { page = 1, limit = 10, sort, filter } = req.query
+
+    const query = {
+      userId: userLogged.id
+    }
+
+    if (filter) {
+      const [field, value] = filter.split(":")
+
+      query[field] = value
+    }
+
+    let clubsQuery = Club.find(query, { userId: 0 })
+
+    if (sort) {
+      clubsQuery = clubsQuery.sort({
+        nombre: sort === "asc" ? 1 : -1
+      })
+    }
+
+    const clubs = await clubsQuery
+      .skip((page - 1) * limit)
+      .limit(Number(limit))
+
     res.json({
       success: true,
-      data: filterClubs,
+      data: clubs,
       message: "Clubs fetched successfully"
     })
+
   } catch (error) {
-    res.status(500).json({ success: false, error: "Error fetching clubs" })
+    res.status(500).json({
+      success: false,
+      error: "Error fetching clubs"
+    })
+  }
+}
+
+const getAllClubs = async (req, res) => {
+  try {
+    const { page = 1, limit = 10, sort, filter } = req.query
+
+    const query = {}
+
+    if (filter) {
+      const [field, value] = filter.split(":")
+
+      query[field] = value
+    }
+
+    let clubsQuery = Club.find(query, { userId: 0 })
+
+    if (sort) {
+      clubsQuery = clubsQuery.sort({
+        nombre: sort === "asc" ? 1 : -1
+      })
+    }
+
+    const clubs = await clubsQuery
+      .skip((page - 1) * limit)
+      .limit(Number(limit))
+
+    res.json({
+      success: true,
+      data: clubs,
+      message: "All clubs fetched successfully"
+    })
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: "Error fetching clubs"
+    })
   }
 }
 
 const getClub = async (req, res) => {
   try {
-    const id = req.params.id
+    const { id } = req.params
+    const userLogged = req.userLogged
+
+    const foundClub = await Club.findById(id)
+
     if (!foundClub) {
       return res.status(404).json({
         success: false,
         error: "Club not found"
       })
     }
+
+    if (
+      foundClub.userId.toString() !== userLogged.id &&
+      userLogged.role !== "admin"
+    ) {
+      return res.status(403).json({
+        success: false,
+        error: "Forbidden"
+      })
+    }
+
+    const publicDataClub = foundClub.toObject()
+    delete publicDataClub.userId
+
+    res.json({
+      success: true,
+      data: publicDataClub,
+      message: "Club fetched successfully"
+    })
+
   } catch (error) {
-    res.status(400).json({ error: "Invalid ID format" })
+    res.status(400).json({
+      success: false,
+      error: "Invalid ID format"
+    })
   }
 }
 
@@ -72,7 +165,10 @@ const updateClub = async (req, res) => {
       })
     }
 
-    if (club.userId.toString() !== userLogged.id) {
+    if (
+      club.userId.toString() !== userLogged.id &&
+      userLogged.role !== "admin"
+    ) {
       return res.status(403).json({
         success: false,
         error: "Forbidden"
@@ -118,7 +214,10 @@ const deleteClub = async (req, res) => {
       })
     }
 
-    if (club.userId.toString() !== userLogged.id) {
+    if (
+      club.userId.toString() !== userLogged.id &&
+      userLogged.role !== "admin"
+    ) {
       return res.status(403).json({
         success: false,
         error: "Forbidden"
@@ -144,4 +243,4 @@ const deleteClub = async (req, res) => {
   }
 }
 
-export { getClubs, getClub, createClub, updateClub, deleteClub }
+export { getClubs, getAllClubs, getClub, createClub, updateClub, deleteClub }
